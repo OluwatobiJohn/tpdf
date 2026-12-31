@@ -7,6 +7,9 @@ What you see in the editor is what you get in the file.
 
 - **Open**: PDF, DOCX, and images (PNG/JPG/WebP…). Select or drop several files to merge
   them. Password-protected PDFs prompt for the password. Paste a file with ⌘/Ctrl+V.
+- **Merge PDFs**: while editing, choose **Merge PDF files into this document** in the toolbar
+  to append one or more PDFs in selection order. Password-protected files prompt for their
+  passwords, and the merged document downloads as one PDF.
 - **Word → PDF with formatting intact**: fonts, sizes, colours, highlights, bold/italic/underline,
   strikethrough, superscript, lists, tab stops, tables (borders, shading, merged cells, repeating
   header rows), images, headers/footers with page numbers, page size, margins and orientation.

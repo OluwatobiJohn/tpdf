@@ -6,15 +6,17 @@ import { hasUnsavedChanges, useEditorStore } from "@/lib/store";
 import { scaleToZoomPercent, zoomPercentToScale } from "@/lib/geometry";
 import { setFitMode, zoomBy, zoomTo } from "@/lib/viewerController";
 import { exportPdf } from "@/lib/exportPdf";
+import { prepareFiles } from "@/lib/convert";
 import { editedFileName, openBytesInNewTab, saveBytes } from "@/lib/download";
 import { releaseAllPdfs } from "@/lib/pdfjs";
 import { clearSession } from "@/lib/persist";
-import { confirmDialog } from "@/lib/dialogs";
+import { askPassword, confirmDialog } from "@/lib/dialogs";
 import { toast } from "@/lib/toast";
 import {
   IconChevronDown,
   IconDownload,
   IconFile,
+  IconFilePlus,
   IconInfo,
   IconKeyboard,
   IconMinus,
@@ -303,6 +305,37 @@ export default function TopBar() {
   const dirty = useEditorStore((s) => s.revision !== s.savedRevision);
   const [progress, setProgress] = useState<number | null>(null);
   const [printing, setPrinting] = useState(false);
+  const [merging, setMerging] = useState(false);
+  const mergeInputRef = useRef<HTMLInputElement>(null);
+
+  const mergePdfs = async (files: File[]) => {
+    if (files.length === 0 || merging) return;
+    if (files.some((file) => !file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf")) {
+      toast.error("Choose PDF files to merge.");
+      return;
+    }
+
+    setMerging(true);
+    try {
+      const prepared = await prepareFiles(files, {
+        docxEngine: "auto",
+        requestPassword: askPassword,
+      });
+      const state = useEditorStore.getState();
+      if (!state.doc) return;
+      state.appendDocument(prepared.sources, prepared.pages);
+      if (!state.doc.outputName) {
+        const baseName = state.doc.fileName.replace(/\.pdf$/i, "");
+        state.setDocInfo({ outputName: `${baseName} (merged)` });
+      }
+      toast.success(`Merged ${files.length} PDF${files.length === 1 ? "" : "s"} (${prepared.pages.length} pages) into this document.`);
+    } catch (err) {
+      console.error(err);
+      toast.error(err instanceof Error ? err.message : "Couldn't merge those PDF files.");
+    } finally {
+      setMerging(false);
+    }
+  };
 
   const close = async () => {
     if (
@@ -362,6 +395,21 @@ export default function TopBar() {
       <PageJump />
       <ZoomControl />
       <div className="hidden h-6 w-px bg-[#e4e7ec] sm:block" />
+      <IconButton title="Merge PDF files into this document" onClick={() => mergeInputRef.current?.click()} disabled={merging}>
+        {merging ? <IconSpinner size={16} /> : <IconFilePlus size={17} />}
+      </IconButton>
+      <input
+        ref={mergeInputRef}
+        type="file"
+        accept=".pdf,application/pdf"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          void mergePdfs(files);
+        }}
+      />
       <ShortcutsButton />
       <div className="hidden sm:block">
         <IconButton title="Print" onClick={print} disabled={printing}>
