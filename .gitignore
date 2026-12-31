@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+*.log
+.DS_Store
+# copied from pdfjs-dist by scripts/copy-pdf-worker.js on install
+public/pdfjs
+*.tsbuildinfo
+.env
+.env*.local
+.vercel
